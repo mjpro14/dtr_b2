@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Time Record (DTR) System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <h1>DTR Timekeeper</h1>
+    </div>
+    <nav class="nav-tabs">
+      <button id="tab-clock" class="tab-btn active" data-target="view-clock">Time Clock</button>
+      <button id="tab-admin" class="tab-btn" data-target="view-admin">Admin Panel</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== EMPLOYEE TIME CLOCK VIEW ==================== -->
+    <section id="view-clock" class="view active">
+      <div class="card clock-card">
+        <div class="live-clock">
+          <div id="live-date" class="date-text">Loading date...</div>
+          <div id="live-time" class="time-text">00:00:00</div>
+        </div>
+
+        <div class="location-pill" id="location-status">
+          <span class="status-indicator pending" id="loc-dot"></span>
+          <span id="loc-text">Detecting device GPS location...</span>
+          <button type="button" id="btn-refresh-loc" class="btn-icon" title="Refresh Device GPS">&#8635;</button>
+        </div>
+
+        <form id="dtr-form" class="dtr-form">
+          <div class="form-group">
+            <label for="emp-id">Employee ID</label>
+            <input type="text" id="emp-id" placeholder="e.g., EMP-001" required autocomplete="off" />
+          </div>
+
+          <div class="form-group">
+            <label for="emp-pin">4-Digit PIN (Optional / If Configured)</label>
+            <input type="password" id="emp-pin" placeholder="&#8226;&#8226;&#8226;&#8226;" maxlength="6" />
+          </div>
+
+          <div class="form-group">
+            <label for="work-mode">Work Location Mode</label>
+            <select id="work-mode">
+              <option value="On-Site / Office">On-Site / Office</option>
+              <option value="Work From Home">Work From Home</option>
+              <option value="Field / Client Visit">Field / Client Visit</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="remarks">Remarks (Optional)</label>
+            <input type="text" id="remarks" placeholder="Shift notes or task summary" />
+          </div>
+
+          <div class="punch-grid">
+            <button type="button" class="btn btn-in" data-action="TIME IN">
+              <span class="btn-title">TIME IN</span>
+              <span class="btn-sub">Start Shift</span>
+            </button>
+            <button type="button" class="btn btn-break-out" data-action="BREAK OUT">
+              <span class="btn-title">BREAK OUT</span>
+              <span class="btn-sub">Start Break</span>
+            </button>
+            <button type="button" class="btn btn-break-in" data-action="BREAK IN">
+              <span class="btn-title">BREAK IN</span>
+              <span class="btn-sub">End Break</span>
+            </button>
+            <button type="button" class="btn btn-out" data-action="TIME OUT">
+              <span class="btn-title">TIME OUT</span>
+              <span class="btn-sub">End Shift</span>
+            </button>
+          </div>
+        </form>
+
+        <div id="toast" class="toast hidden"></div>
+      </div>
+
+      <!-- Recent Activity for Current Session (1 Row per Shift) -->
+      <div class="card">
+        <div class="card-header">
+          <h2>Shift Logs (Today — 1 Row per Shift)</h2>
+          <button type="button" id="btn-reload-today" class="btn-secondary btn-sm">Refresh</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Schedule</th>
+                <th>Time In</th>
+                <th>Time Out</th>
+                <th>Status</th>
+                <th>Mode</th>
+                <th>Device GPS Location</th>
+              </tr>
+            </thead>
+            <tbody id="today-logs-body">
+              <tr><td colspan="7" class="muted center">No records loaded yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+    <section id="view-admin" class="view">
+      <!-- Admin Login Gate -->
+      <div id="admin-login-box" class="card admin-gate">
+        <h2>Admin Authentication</h2>
+        <p class="muted">Enter the default Admin PIN configured in Google Apps Script.</p>
+        <form id="admin-login-form" class="inline-form">
+          <input type="password" id="admin-pin-input" placeholder="Enter Admin PIN" required />
+          <button type="submit" class="btn-primary">Unlock Admin</button>
+        </form>
+        <p id="admin-login-error" class="error-text hidden"></p>
+      </div>
+
+      <!-- Admin Content (Hidden until unlocked) -->
+      <div id="admin-dashboard" class="hidden">
+        <div class="admin-toolbar card">
+          <div class="toolbar-left">
+            <h2>Attendance Master Logs (1 Row per Shift)</h2>
+            <span class="badge" id="record-count">0 shifts</span>
+          </div>
+          <div class="toolbar-right">
+            <input type="date" id="filter-date-from" title="From Date" />
+            <input type="date" id="filter-date-to" title="To Date" />
+            <select id="filter-user-mode" title="User Filter Scope">
+              <option value="ALL">All Users</option>
+              <option value="SPECIFIC">Specific Employee</option>
+            </select>
+            <input type="text" id="filter-emp" placeholder="Filter ID or Name..." />
+            <select id="filter-shift-status" title="Shift Attendance Condition">
+              <option value="ALL">All Shift Conditions</option>
+              <option value="COMPLETE">Complete (In &amp; Out)</option>
+              <option value="NO_TIMEOUT">With Time In, No Time Out</option>
+              <option value="NO_TIMEIN">No Time In (Out Only / Missing In)</option>
+            </select>
+            <button type="button" id="btn-admin-refresh" class="btn-secondary">Filter / Reload</button>
+            <button type="button" id="btn-export-csv" class="btn-primary">Export CSV</button>
+            <button type="button" id="btn-admin-logout" class="btn-danger">Lock</button>
+          </div>
+        </div>
+
+        <!-- Shift Schedule Configuration Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Work Shift Schedule Settings</h3>
+            <span class="badge" id="active-schedule-badge">Day Shift (08:00 AM - 05:00 PM)</span>
+          </div>
+          <form id="schedule-form" class="grid-form">
+            <div class="form-group">
+              <label for="sched-type">Schedule Type</label>
+              <select id="sched-type">
+                <option value="DAY">Day Shift</option>
+                <option value="NIGHT">Night Shift</option>
+                <option value="CUSTOM">Custom Hours Schedule</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="sched-start">Start Time (Time In)</label>
+              <input type="time" id="sched-start" value="08:00" required />
+            </div>
+            <div class="form-group">
+              <label for="sched-end">End Time (Time Out)</label>
+              <input type="time" id="sched-end" value="17:00" required />
+            </div>
+            <div class="form-group">
+              <label for="sched-grace">Grace Period (Mins)</label>
+              <input type="number" id="sched-grace" min="0" max="120" value="15" />
+            </div>
+            <div class="form-group" style="align-self: end;">
+              <button type="submit" class="btn-primary" style="width: 100%;">Save Schedule</button>
+            </div>
+          </form>
+          <p class="muted" id="schedule-status-text" style="margin-top: 0.5rem; font-size: 0.85rem;">
+            Day Shift: 08:00 AM - 05:00 PM | Night Shift: 08:00 PM - 05:00 AM | Custom: Any start/end hours.
+          </p>
+        </div>
+
+        <!-- Quick Add Employee Card -->
+        <div class="card">
+          <h3>Register / Update Employee</h3>
+          <form id="add-emp-form" class="grid-form">
+            <input type="text" id="new-emp-id" placeholder="Employee ID (e.g., EMP-002)" required />
+            <input type="text" id="new-emp-name" placeholder="Full Name" required />
+            <input type="text" id="new-emp-dept" placeholder="Department" required />
+            <select id="new-emp-sched" title="Employee Shift Schedule">
+              <option value="DAY">Day Shift</option>
+              <option value="NIGHT">Night Shift</option>
+              <option value="CUSTOM">Custom Hours Schedule</option>
+            </select>
+            <input type="text" id="new-emp-pin" placeholder="PIN (optional)" />
+            <button type="submit" class="btn-primary">Save Employee</button>
+          </form>
+        </div>
+
+        <!-- Master Table (1 Row per Shift) -->
+        <div class="card">
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Shift Date</th>
+                  <th>Emp ID</th>
+                  <th>Name</th>
+                  <th>Schedule</th>
+                  <th>Time In</th>
+                  <th>Time Out</th>
+                  <th>Shift Condition</th>
+                  <th>Work Mode</th>
+                  <th>Device GPS Coordinates &amp; Address</th>
+                  <th>Remarks</th>
+                </tr>
+              </thead>
+              <tbody id="admin-logs-body">
+                <tr><td colspan="10" class="muted center">Loading records...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
